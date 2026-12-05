@@ -15,6 +15,17 @@ class frame_allocator {
   template<typename>
   friend class frame_segment;
 
+public:
+  [[nodiscard]] constexpr auto size() const noexcept(release) -> std::size_t {
+    return m_size;
+  }
+
+  [[nodiscard]] constexpr auto
+  occupied() const noexcept(release) -> std::size_t {
+    return m_size - m_avail;
+  }
+
+private:
   constexpr frame_allocator(const frame_allocator &) noexcept(release) = delete;
   constexpr frame_allocator(frame_allocator &&) noexcept(release) = delete;
 
@@ -25,12 +36,12 @@ class frame_allocator {
   operator=(frame_allocator &&) noexcept(release) -> frame_allocator & = delete;
 
   constexpr frame_allocator(char *buf, std::size_t size) noexcept(release)
-      : m_pfree{buf}, m_avail{size}, m_dest{nullptr} {};
+      : m_pfree{buf}, m_avail{size}, m_size{size}, m_dest{nullptr} {};
 
   constexpr frame_allocator(frame_allocator &alloc,
                             char *buf,
                             std::size_t size) noexcept(release)
-      : m_pfree{buf}, m_avail{size}, m_dest{nullptr} {
+      : m_pfree{buf}, m_avail{size}, m_size{size}, m_dest{nullptr} {
     alloc.m_dest = this;
   }
 
@@ -52,6 +63,7 @@ class frame_allocator {
 
   void *m_pfree;
   std::size_t m_avail;
+  std::size_t m_size;
   frame_allocator *m_dest;
 };
 

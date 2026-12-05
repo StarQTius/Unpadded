@@ -41,16 +41,22 @@ public:
   template<std::ranges::range R>
   constexpr frame_segment(frame_allocator *alloc, R &&r)
       : m_begin{nullptr}, m_end{nullptr}, m_alloc{alloc} {
+    auto success = true;
     for (auto &&elem : UPD_FWD(r)) {
-      emplace_back(UPD_FWD(elem));
+      success |= emplace_back(UPD_FWD(elem));
     }
+
+    UPD_ASSERT(success);
   }
 
   constexpr frame_segment(frame_allocator *alloc, std::initializer_list<T> init)
       : m_begin{nullptr}, m_end{nullptr}, m_alloc{alloc} {
+    auto success = true;
     for (auto &&elem : std::move(init)) {
-      emplace_back(UPD_FWD(elem));
+      success |= emplace_back(UPD_FWD(elem));
     }
+
+    UPD_ASSERT(success);
   }
 
   constexpr frame_segment(const frame_segment &other)
@@ -67,10 +73,13 @@ public:
     if (other.m_alloc && other.m_alloc->m_dest) {
       UPD_ASSERT(!m_alloc);
 
+      auto success = true;
       m_alloc = other.m_alloc->m_dest;
       for (const auto &v : other) {
-        emplace_back(v);
+        success |= emplace_back(v);
       }
+
+      UPD_ASSERT(success);
     } else {
       m_begin = other.m_begin;
       m_end = other.m_end;
@@ -84,10 +93,13 @@ public:
     if (other.m_alloc && other.m_alloc->m_dest) {
       UPD_ASSERT(!m_alloc);
 
+      auto success = true;
       m_alloc = other.m_alloc->m_dest;
       for (const auto &v : other) {
-        emplace_back(std::move(v));
+        success |= emplace_back(std::move(v));
       }
+
+      UPD_ASSERT(success);
     } else {
       m_begin = other.m_begin;
       m_end = other.m_end;
@@ -164,8 +176,13 @@ public:
   }
 
   template<typename... Args>
-  constexpr void emplace_back(Args &&...args) noexcept(release) {
+  [[nodiscard]] constexpr auto
+  emplace_back(Args &&...args) noexcept(release) -> bool {
     auto *p = m_alloc->construct<T>(UPD_FWD(args)...);
+    if (!p) {
+      return false;
+    }
+
     UPD_ASSERT(!m_end || p == m_end);
 
     if (!m_begin) {
@@ -173,6 +190,8 @@ public:
     }
 
     m_end = p + 1;
+
+    return true;
   }
 
 private:

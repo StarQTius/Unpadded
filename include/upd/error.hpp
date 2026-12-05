@@ -64,12 +64,21 @@ struct constant_mismatch {
   operator<=>(const constant_mismatch &) const noexcept = default;
 };
 
+struct inline_storage_overflow {
+  std::size_t requested;
+  std::size_t max;
+
+  constexpr auto
+  operator<=>(const inline_storage_overflow &) const noexcept = default;
+};
+
 using error_data_types = typelist2_t<invalid_code_in_one_of,
                                      negative_repetition_count,
                                      repeated_beyond_max,
                                      checksum_mismatch,
                                      found_lite_error,
-                                     constant_mismatch>;
+                                     constant_mismatch,
+                                     inline_storage_overflow>;
 
 template<typename T>
 concept error_data = has_type<T>(error_data_types{});
@@ -227,6 +236,22 @@ struct std::formatter<upd::constant_mismatch> {
     return std::format_to(
         ctx.out(), "Actual constant ({}) and expected ({}) does not match",
         err.actual, err.expected);
+  }
+};
+
+template<>
+struct std::formatter<upd::inline_storage_overflow> {
+  constexpr static auto parse(std::format_parse_context &ctx) {
+    return ctx.begin();
+  }
+
+  static auto
+  format(const upd::inline_storage_overflow &err, std::format_context &ctx) {
+    return std::format_to(
+        ctx.out(),
+        "Requested allocation of {} bytes in inline storage of capacity"
+        "{} bytes",
+        err.requested, err.max);
   }
 };
 

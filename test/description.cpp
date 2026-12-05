@@ -1,4 +1,6 @@
 #include <array>
+#include <cstdint>
+#include <ranges>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -328,5 +330,16 @@ TEST_CASE("Frame object", "[descriptor][record]") {
     REQUIRE(frm_["def"_kw2][0] == 13);
     REQUIRE(frm_["def"_kw2][1] == 17);
     REQUIRE(frm_["def"_kw2][2] == 19);
+  }
+
+  SECTION("Fill a frame inline storage") {
+    using namespace std::ranges::views;
+
+    constexpr auto max_count = frm.buffer_size / sizeof(std::uint32_t) - 3;
+    for (auto _ : iota(0uz, max_count)) {
+      REQUIRE(frm["def"_kw2].emplace_back(0));
+    }
+
+    REQUIRE_FALSE(frm["def"_kw2].emplace_back(0));
   }
 }

@@ -34,11 +34,11 @@ class frame<entry<Identifiers, Ts>...> {
   template<typename...>
   friend struct description;
 
-  constexpr static auto buffer_size = 1024;
-
   using storage_type = record<entry<Identifiers, Ts>...>;
 
 public:
+  constexpr static auto buffer_size = 1024;
+
   constexpr frame() : m_alloc{m_buf, sizeof m_buf} {}
 
   template<typename... Entries>

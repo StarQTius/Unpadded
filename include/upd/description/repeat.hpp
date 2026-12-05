@@ -96,8 +96,16 @@ struct repeat_t {
       if (!maybe_value) {
         return std::unexpected{std::move(maybe_value).error()};
       }
-      retval.emplace_back(std::move(maybe_value).value());
-      i += description.bitsize(retval.back());
+
+      auto elem_size = description.bitsize(maybe_value.value());
+      if (!retval.emplace_back(std::move(maybe_value).value())) {
+        return std::unexpected(inline_storage_overflow{
+            .requested = alloc->occupied() + elem_size,
+            .max = alloc->size(),
+        });
+      }
+
+      i += elem_size;
     }
 
     return retval;
